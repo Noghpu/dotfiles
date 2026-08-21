@@ -7,3 +7,9 @@ AppData/
 # with a little config. Never manage it.
 .claude.json
 .claude.json.backup
+
+# Repository metadata. None of it is home directory content, and
+# without these entries chezmoi applies them to $HOME — as it has been doing
+# with LICENSE. The nvim config carries the same entries for the same reason.
+LICENSE
+README.md
