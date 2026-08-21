@@ -8,8 +8,10 @@ AppData/
 .claude.json
 .claude.json.backup
 
-# Repository metadata. None of it is home directory content, and
+# Repository metadata and tooling. None of it is home directory content, and
 # without these entries chezmoi applies them to $HOME — as it has been doing
 # with LICENSE. The nvim config carries the same entries for the same reason.
+justfile
+bump.py
 LICENSE
 README.md
