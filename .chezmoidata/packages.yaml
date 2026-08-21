@@ -33,7 +33,6 @@ packages:
           - yazi
           - zoxide
         aur:
-          - carapace-bin
           - passage-git
         binaries:
           # Home-row modifiers need a chords-v2 fix that has only shipped in a
