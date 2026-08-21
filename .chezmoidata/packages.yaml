@@ -28,12 +28,17 @@ packages:
           - podman
           - ripgrep
           - starship
+          # Passage shells out to tree for `ls` and `find`. The AUR package
+          # used to pull it in; the external that replaced it carries no
+          # dependency metadata, so declare it here.
+          - tree
           - uv
           - yay
           - yazi
           - zoxide
-        aur:
-          - passage-git
+        # Passage would go here, but the AUR has only an unpinnable VCS build;
+        # .chezmoiexternal.toml takes the tagged upstream script instead.
+        aur: []
         binaries:
           # Home-row modifiers need a chords-v2 fix that has only shipped in a
           # prerelease, so Kanata comes from this pinned upstream build rather

@@ -15,3 +15,26 @@
     url = "https://github.com/Noghpu/binary-install-scripts.git"
     [".local/share/binary-install-scripts".pull]
         args = ["--ff-only"]
+
+# Passage is a single Bash script, and the only distribution package for it is
+# an AUR VCS build that cannot be pinned. Take it straight from upstream at a
+# tag instead, verified by digest. The tagged script runs as-is: upstream ships
+# no src/platform/linux.sh, so its optional source line no-ops, and the empty
+# SYSTEM_EXTENSION_DIR is guarded at the one place it is read.
+# To upgrade, run `just bump passage --allow-unstable`: upstream tags versions
+# it never releases, so its newest release is two tags behind its newest tag.
+[".local/bin/passage"]
+    type = "file"
+    url = "https://raw.githubusercontent.com/FiloSottile/passage/1.7.4a2/src/password-store.sh"
+    executable = true
+    refreshPeriod = "720h"
+    [".local/bin/passage".checksum]
+        sha256 = "1a6394cb946fe469c2a6c4442cbaa2d0d144e09a43ea3d98ad92d482685cbb29"
+
+# The package used to drop this in /usr/share/fish/vendor_completions.d.
+[".config/fish/completions/passage.fish"]
+    type = "file"
+    url = "https://raw.githubusercontent.com/FiloSottile/passage/1.7.4a2/src/completion/pass.fish-completion"
+    refreshPeriod = "720h"
+    [".config/fish/completions/passage.fish".checksum]
+        sha256 = "4a41c0d19be2decefffbd9ebdc53ffb7b9264701b0cf70f99782ada644c20121"
