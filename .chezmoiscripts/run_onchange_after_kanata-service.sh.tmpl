@@ -6,35 +6,42 @@ set -euo pipefail
 # config-sha256: {{ include (joinPath .chezmoi.sourceDir "private_dot_config/private_kanata/private_kanata.kbd") | sha256sum }}
 
 # The home-row modifier layout needs a chords-v2 fix that has only shipped in a
-# prerelease, so the binary comes from the pinned upstream build that
-# install-binaries puts in /usr/local. That script sorts before this one, which
-# is why this file is named for the service rather than for enabling it. The
-# distribution package stays installed for its systemd unit, and is also the
-# fallback here when the pinned install did not happen.
+# prerelease, so Kanata comes from the pinned upstream build that
+# install-binaries puts in /usr/local rather than from a distribution package.
+# That script sorts before this one, which is why this file is named for the
+# service rather than for enabling it. No package means no packaged systemd
+# unit either, so this hook owns the unit outright.
 kanata_binary=/usr/local/bin/kanata
-if [[ ! -x "$kanata_binary" ]]; then
-    kanata_binary=$(command -v kanata || true)
-fi
 
-if [[ -z "$kanata_binary" ]] || ! command -v systemctl >/dev/null 2>&1; then
+if [[ ! -x "$kanata_binary" ]] || ! command -v systemctl >/dev/null 2>&1; then
     exit 0
 fi
 
-dropin_dir=/etc/systemd/system/kanata.service.d
-dropin="$dropin_dir/override.conf"
-override="[Service]
-ExecStart=
-ExecStart=$kanata_binary --cfg {{ joinPath .chezmoi.homeDir ".config/kanata/kanata.kbd" }} --no-wait"
+unit=/etc/systemd/system/kanata.service
+# Nice=-20 keeps the remapper ahead of whatever else is competing for the CPU,
+# so keystrokes are never held up behind a busy machine.
+unit_contents="[Unit]
+Description=Kanata keyboard remapper
 
-if ! printf '%s\n' "$override" | sudo cmp --silent - "$dropin"; then
-    sudo install -d -m 0755 "$dropin_dir"
-    printf '%s\n' "$override" | sudo tee "$dropin" >/dev/null
-    sudo chmod 0644 "$dropin"
+[Service]
+ExecStart=$kanata_binary --cfg {{ joinPath .chezmoi.homeDir ".config/kanata/kanata.kbd" }} --no-wait
+Restart=always
+RestartSec=3
+Nice=-20
+
+[Install]
+WantedBy=default.target"
+
+if ! printf '%s\n' "$unit_contents" | sudo cmp --silent - "$unit"; then
+    printf '%s\n' "$unit_contents" | sudo tee "$unit" >/dev/null
+    sudo chmod 0644 "$unit"
     sudo systemctl daemon-reload
 fi
 
-# This hook only re-runs when the drop-in or the managed config has changed, and
+# reenable rather than enable, so the install symlinks are rebuilt from the
+# [Install] section this hook may have just rewritten.
+sudo systemctl reenable kanata.service
+# This hook only re-runs when the unit or the managed config has changed, and
 # Kanata reads its config once at startup, so a restart is always what is wanted.
-sudo systemctl enable kanata.service
 sudo systemctl restart kanata.service
 {{- end }}
