@@ -14,6 +14,17 @@ input {
             layout "us,ch"
         }
     }
+
+    // Turn off tap-to-click, which the CachyOS input.kdl enables. Pointing
+    // device sections are the one part of `input` that niri replaces instead
+    // of merging across includes, so this block supersedes the whole default
+    // `touchpad` section rather than adding to it -- `natural-scroll` has to
+    // be restated here or it would be lost along with `tap`. There is no
+    // `tap false`: `tap` is a presence-only flag, so omission is the only
+    // way to disable it.
+    touchpad {
+        natural-scroll
+    }
 }
 
 layout {
