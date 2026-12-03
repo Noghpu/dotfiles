@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Re-run whenever the pinned Yazi packages change. `ya pkg install` fetches each
+# dependency at the rev and hash recorded in package.toml into
+# ~/.config/yazi/{flavors,plugins}; those directories are its output, not
+# chezmoi's. To upgrade: `ya pkg upgrade`, then `chezmoi re-add` package.toml.
+# package-sha256: {{ include (joinPath .chezmoi.sourceDir "private_dot_config/private_yazi/private_package.toml") | sha256sum }}
+
+if ! command -v ya >/dev/null 2>&1; then
+    exit 0
+fi
+
+ya pkg install
