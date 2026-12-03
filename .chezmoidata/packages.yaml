@@ -27,12 +27,14 @@ packages:
           - neovim
           - podman
           - ripgrep
-          - starship
           - tealdeer
           # Passage shells out to tree for `ls` and `find`. The AUR package
           # used to pull it in; the external that replaced it carries no
           # dependency metadata, so declare it here.
           - tree
+          # nvim-treesitter (main branch, used by LazyVim) compiles parsers
+          # with the tree-sitter CLI.
+          - tree-sitter-cli
           - uv
           - yay
           - yazi
@@ -46,7 +48,7 @@ packages:
           # than from a distribution package. The systemd unit that runs it is
           # written by the kanata-service hook.
           - script: kanata.sh
-            version: 1.12.1-prerelease-1
+            version: 1.13.0-prerelease-1
             system: true
 
       desktop:

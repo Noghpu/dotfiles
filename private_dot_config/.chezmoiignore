@@ -40,9 +40,6 @@ nvim/
 {{- if not (lookPath "rg") }}
 ripgrep/
 {{- end }}
-{{- if not (lookPath "starship") }}
-starship/
-{{- end }}
 {{- if not (lookPath "yazi") }}
 yazi/
 {{- end }}
