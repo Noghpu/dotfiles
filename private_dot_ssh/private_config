@@ -1,2 +1,11 @@
+Host deck
+  Hostname deckpu.local
+  User deck
+  SetEnv LANG=C.UTF-8 LC_CTYPE=C.UTF-8
+  RequestTTY yes
+  RemoteCommand systemd-run --user --scope tmux -u new -A -s claude
+  ServerAliveInterval 30
+  ServerAliveCountMax 3
+
 Host *
     AddKeysToAgent yes

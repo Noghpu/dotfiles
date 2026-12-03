@@ -35,6 +35,8 @@ require("lazy").setup({
     enabled = false, -- avoid background update checks during startup
     notify = false, -- notify on update
   }, -- automatically check for plugin updates
+  -- No plugin needs luarocks; without this, :checkhealth reports a missing hererocks install.
+  rocks = { enabled = false },
   performance = {
     rtp = {
       -- disable some rtp plugins
