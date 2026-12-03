@@ -7,8 +7,11 @@ if type -q fzf
 
     status is-interactive; or return
 
-    if not test -r $__fish_cache_dir/fzf_init.fish
-        fzf --fish >$__fish_cache_dir/fzf_init.fish
+    # Regenerate when the fzf binary is newer than the cache, so upgrades
+    # pick up the matching key-binding script.
+    set -l cache $__fish_cache_dir/fzf_init.fish
+    if not test -r $cache; or test (path mtime (command -s fzf)) -gt (path mtime $cache)
+        fzf --fish >$cache
     end
-    source $__fish_cache_dir/fzf_init.fish
+    source $cache
 end
