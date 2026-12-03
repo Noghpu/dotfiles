@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Lock or unlock the keyboard by switching kanata's active layer.
+
+Kanata holds the evdev grab on every keyboard, so nothing but kanata can
+block or restore keys: a kernel-level inhibit would also hide the unlock
+chord from kanata itself, and the compositor never sees a key kanata
+decides to swallow. Locking is therefore a layer switch to `kbdlock`,
+whose every key is dead except the chord that switches back.
+
+The switch is driven over kanata's TCP server rather than from a chord in
+the base layer, so no key used for ordinary typing has to join a chord and
+take on its timeout.
+"""
+
+import json
+import os
+import socket
+import subprocess
+import sys
+
+ADDR = ("127.0.0.1", 5829)
+LOCK_LAYER = "kbdlock"
+BASE_LAYER = "base"
+CHORD = "Super+Alt+K"
+
+
+def connect():
+    try:
+        return socket.create_connection(ADDR, timeout=2)
+    except OSError as e:
+        sys.exit(
+            f"kbdlock: cannot reach kanata on {ADDR[0]}:{ADDR[1]} ({e}).\n"
+            "Is the --port drop-in installed and kanata restarted?"
+        )
+
+
+def change_layer(name):
+    with connect() as s:
+        s.sendall((json.dumps({"ChangeLayer": {"new": name}}) + "\n").encode())
+
+
+def current_layer():
+    """Ask kanata which layer is active.
+
+    Replies share the socket with pushed LayerChange events and are not
+    reliably newline-framed, so decode objects out of the stream rather
+    than splitting on lines.
+    """
+    dec = json.JSONDecoder()
+    with connect() as s:
+        s.sendall(b'{"RequestCurrentLayerName":{}}\n')
+        buf = ""
+        while True:
+            try:
+                chunk = s.recv(4096)
+            except socket.timeout:
+                return None
+            if not chunk:
+                return None
+            buf += chunk.decode(errors="replace")
+            while True:
+                buf = buf.lstrip()
+                if not buf:
+                    break
+                try:
+                    msg, end = dec.raw_decode(buf)
+                except ValueError:
+                    break
+                buf = buf[end:]
+                if "CurrentLayerName" in msg:
+                    return msg["CurrentLayerName"].get("name")
+
+
+def notify(title, body):
+    try:
+        subprocess.run(
+            ["notify-send", "-a", "kbdlock", "-t", "4000", title, body],
+            check=False,
+        )
+    except FileNotFoundError:
+        pass
+
+
+def arm_timer(seconds):
+    """Unlock unconditionally after `seconds`, as a way back in.
+
+    Double-forked so it outlives this process. An unlock that lands after
+    the chord already unlocked is a no-op, so the timer never needs
+    cancelling.
+    """
+    if os.fork() != 0:
+        return
+    os.setsid()
+    if os.fork() != 0:
+        os._exit(0)
+    import time
+
+    time.sleep(seconds)
+    try:
+        change_layer(BASE_LAYER)
+    except SystemExit:
+        pass
+    os._exit(0)
+
+
+def usage():
+    print(
+        "usage: kbdlock [SECONDS]   lock; unlock again after SECONDS if given\n"
+        "       kbdlock -u          unlock\n"
+        "       kbdlock -t          toggle\n"
+        "       kbdlock -s          print the active kanata layer",
+        file=sys.stderr,
+    )
+    sys.exit(2)
+
+
+def lock(timeout=None):
+    change_layer(LOCK_LAYER)
+    body = f"{CHORD} to unlock"
+    if timeout:
+        body += f" (auto-unlocks in {timeout}s)"
+    notify("Keyboard locked", body)
+    if timeout:
+        arm_timer(timeout)
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        lock()
+    elif args[0] in ("-u", "--unlock"):
+        change_layer(BASE_LAYER)
+        notify("Keyboard unlocked", "")
+    elif args[0] in ("-t", "--toggle"):
+        if current_layer() == LOCK_LAYER:
+            change_layer(BASE_LAYER)
+            notify("Keyboard unlocked", "")
+        else:
+            lock()
+    elif args[0] in ("-s", "--status"):
+        print(current_layer() or "unknown")
+    elif args[0] in ("-h", "--help"):
+        usage()
+    elif args[0].isdigit() and int(args[0]) > 0:
+        lock(int(args[0]))
+    else:
+        usage()
+
+
+if __name__ == "__main__":
+    main()

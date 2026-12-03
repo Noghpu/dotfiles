@@ -324,3 +324,51 @@
 (deflayermap (rmods)
   h @hold-rmet  j @mr-sft  k @mr-ctl  l @mr-alt  ; @hold-rmet
   a a           s s        d d        f f        g g)
+
+;; ───────────────────────── Keyboard lock ─────────────────────────
+;; A layer whose every key is dead, for wiping the keyboard down or
+;; keeping a cat off it. It has to live here rather than in the
+;; compositor or the kernel: kanata holds the evdev grab, so niri only
+;; ever sees what kanata forwards, and a kernel-level inhibit on the
+;; device would hide the unlock chord from kanata too -- locking the way
+;; back out along with everything else.
+;;
+;; `_ XX` is the catch-all: every key not named below is disabled,
+;; including keys outside defsrc, which process-unmapped-keys would
+;; otherwise hand through untouched. The Fn row is named explicitly
+;; anyway so that a change in what the catch-all covers cannot quietly
+;; leave volume and brightness live.
+;;
+;; Entered by `kbdlock` over kanata's TCP server, which the systemd
+;; drop-in enables. Doing it that way rather than with a base-layer
+;; chord keeps every typing key out of a chord and clear of its timeout.
+(deflayermap (kbdlock)
+  ;; The unlock chord is Super+Alt+K -- the same keys niri binds to lock.
+  ;; While locked those keys reach nothing but this layer, so the chord is
+  ;; rebuilt as nested while-held layers instead: the first of the two
+  ;; modifiers opens kbdlock-mod, the second opens kbdlock-armed, and K is
+  ;; live only there. Either modifier works in either position, so the
+  ;; chord does not care which is pressed first, and neither emits its own
+  ;; keycode -- no stray Super lands on the desktop on the way out.
+  lmet (layer-while-held kbdlock-mod)
+  rmet (layer-while-held kbdlock-mod)
+  lalt (layer-while-held kbdlock-mod)
+  ralt (layer-while-held kbdlock-mod)
+
+  brdn XX  brup XX  mute XX  vold XX  volu XX
+  prev XX  pp   XX  next XX
+  _ XX
+)
+
+(deflayermap (kbdlock-mod)
+  lmet (layer-while-held kbdlock-armed)
+  rmet (layer-while-held kbdlock-armed)
+  lalt (layer-while-held kbdlock-armed)
+  ralt (layer-while-held kbdlock-armed)
+  _ XX
+)
+
+(deflayermap (kbdlock-armed)
+  k (layer-switch base)
+  _ XX
+)

@@ -11,7 +11,7 @@ input {
         // than here, so the swap holds for every compositor and so Kanata's own
         // Escape output is not swapped back into Caps Lock on the way out.
         xkb {
-            layout "us,ch"
+            layout "us,ch,gb"
         }
     }
 
@@ -110,6 +110,14 @@ binds {
     Mod+Tab repeat=false { toggle-overview; }
     Mod+Shift+Slash repeat=false {
         spawn "noctalia" "msg" "panel-toggle" "noghpu/niri-shortcuts:shortcuts";
+    }
+
+    // Deadens the keyboard for wiping it down, by switching kanata to its
+    // kbdlock layer. The unlock is the same chord, but kanata answers it
+    // rather than niri: while locked kanata forwards nothing, so niri never
+    // sees the keys and this binding cannot be what turns it back off.
+    Mod+Alt+K repeat=false hotkey-overlay-title="Lock Keyboard: kbdlock" {
+        spawn "/home/noghpu/.local/bin/kbdlock";
     }
 
     // === Intentionally Unused ===
