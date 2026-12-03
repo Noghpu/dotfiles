@@ -2,7 +2,9 @@
 // GAMEID=umu-arknights makes Wine label both the Electron launcher and the Unity
 // game "steam_app_arknights", so one rule covers the whole session. Both are
 // fixed-size windows, which niri floats by default, so tiling is asked for
-// explicitly here.
+// explicitly here. The game is not made fullscreen: it runs as a 16:9 window so
+// MAA can drive it (see ~/.local/bin/arknights; `arknights --fullscreen` asks for
+// fullscreen from the game side instead).
 //
 // The "arknights" row is deliberately not declared in this file: a declared
 // workspace is permanent and sorts ahead of the numbered ones, which would shift
@@ -20,7 +22,6 @@ window-rule {
     exclude title=r#"^$"#
     open-on-workspace "arknights"
     open-floating false
-    open-fullscreen true
 }
 
 // The Yostar launcher registers a Windows tray icon. With no XEmbed tray on the
